@@ -1,6 +1,9 @@
 #include <iostream>
+#include <fstream>
 #include <cstring>
 #include <crypt.h>
+#include <ostream>
+#define LEN_MAX 256
 
 // inspiratie:
 // proiectul rezolva problemele legate cu menajarea fisierelor dintr-un calculator 
@@ -9,6 +12,8 @@
 
 class Calculator
 {
+	static constexpr const char fisier_grup[50] = "grup.in",
+		fisier_utilizatori[50] = "users.in", fisier_fisiere[50] = "file.in";
 	class ID_manager
 	{
 		bool taken_ids[1<<16];
@@ -30,12 +35,13 @@ class Calculator
 		char* nume;
 		struct nod
 		{
-			Grup *grup;
+			int grup_id;
 			nod* next;
-			nod(Grup *g) : grup(g), next(NULL) {}
+			nod(const int g) : grup_id(g), next(NULL) {}
 		};
 		nod* Lista = NULL, *tail = NULL;
 	public:
+		Utilizator(){}
 		Utilizator(const char* nume, const char* parola, const int id) : id(id)
 		{
 			this->nume = new char[1+strlen(nume)];
@@ -58,21 +64,21 @@ class Calculator
 			strcpy(this->nume, nume);
 			return *this;
 		}
-		void add_grup(Grup *g)
+		void add_grup(int grup_id)
 		{
 			if (Lista == NULL)
 			{
-				Lista = new nod(g);
+				Lista = new nod(grup_id);
 				tail = Lista;
 				return;
 			}
-			tail->next = new nod(g);
+			tail->next = new nod(grup_id);
 			tail = tail->next;
 		}
-		void remove_grup(Grup *g)
+		void remove_grup(int grup_id)
 		{
 			if (Lista == NULL) return;
-			if (*Lista->grup == *g)
+			if (Lista->grup_id == grup_id)
 			{
 				nod* p = Lista->next;
 				if (tail == Lista) tail = NULL;
@@ -80,7 +86,7 @@ class Calculator
 				Lista = p;
 			}
 			for (nod* it = Lista; it != NULL; it = it->next)
-				if (it->next->grup == g)
+				if (it->next->grup_id == grup_id)
 				{
 					nod* p = it->next;
 					it->next = p->next;
@@ -88,6 +94,21 @@ class Calculator
 					delete p;
 					return;
 				}
+		}
+		std::istream& operator>>(std::istream& fin)
+		{
+			fin >> id;
+			fin.get();
+			fin.getline(nume, LEN_MAX);
+			fin.getline(password, LEN_MAX);
+			int n, x;
+			fin >> n;
+			while(n)
+			{
+				fin >> x;
+				add_grup(x);
+			}
+			return fin;
 		}
 		bool operator==(const Utilizator& u)
 		{
@@ -116,12 +137,13 @@ class Calculator
 		char* nume;
 		struct nod
 		{
-			Utilizator* user;
+			int user_id;
 			nod* next;
-			nod(Utilizator* u) : user(u), next(NULL) {}
+			nod(const int u) : user_id(u), next(NULL) {}
 		};
 		nod* Lista = NULL, *tail = NULL;
 	public:
+		Grup(){}
 		Grup(const char* nume, const int id)
 		{
 			this->nume = new char[1+strlen(nume)];
@@ -150,21 +172,21 @@ class Calculator
 		{
 			return id != g.id;
 		}
-		void add_user(Utilizator* u)
+		void add_user(int user_id)
 		{
 			if (Lista == NULL)
 			{
-				Lista = new nod(u);
+				Lista = new nod(user_id);
 				tail = Lista;
 				return;
 			}
-			tail->next = new nod(u);
+			tail->next = new nod(user_id);
 			tail = tail->next;
 		}
-		void remove_user(Utilizator* u)
+		void remove_user(int user_id)
 		{
 			if (Lista == NULL) return;
-			if (Lista->user == u)
+			if (Lista->user_id == user_id)
 			{
 				nod* p = Lista->next;
 				if (tail == Lista) tail = NULL;
@@ -172,7 +194,7 @@ class Calculator
 				Lista = p;
 			}
 			for (nod* it = Lista; it != NULL; it = it->next)
-				if (it->next->user == u)
+				if (it->next->user_id == user_id)
 				{
 					nod* p = it->next;
 					it->next = p->next;
@@ -180,6 +202,20 @@ class Calculator
 					delete p;
 					return;
 				}
+		}
+		std::istream& operator>>(std::istream& fin)
+		{
+			fin >> id;
+			fin.get();
+			fin.getline(nume, LEN_MAX);
+			int n, x;
+			fin >> n;
+			while(n)
+			{
+				fin >> x;
+				add_user(x);
+			}
+			return fin;
 		}
 		~Grup()
 		{
@@ -193,8 +229,6 @@ class Calculator
 			}
 		}
 	};
-	Grup grupuri[1<<16];
-	Utilizator utilizatori[1<<16];
 	class Fisier
 	{
 		struct nod_grup
@@ -215,9 +249,105 @@ class Calculator
 		};
 		nod_u* Lista_u = NULL, *tail_u = NULL;
 	public:
-		
 	};
-public:	
+	class Lista_fisiere
+	{
+		struct nod
+		{
+			Fisier f;
+			nod* next;
+			nod(const Fisier& file) : f(file), next(NULL){}
+		};
+		nod* Lista, *tail;
+	public:
+		Lista_fisiere() : Lista(NULL), tail(NULL) {}
+		void add_fisier(const Fisier& f)
+		{
+			if (Lista == NULL)
+			{
+				Lista = new nod(f);
+				tail = Lista;
+				return;
+			}
+			tail->next = new nod(f);
+			tail = tail->next;
+		}
+		void remove_fisier(const Fisier& f)
+		{
+			if (Lista == NULL) return;
+			if (Lista->f == f)
+			{
+				nod* p = Lista->next;
+				delete Lista;
+				Lista = p;
+				if (Lista == NULL) tail = NULL;
+			}
+			nod* p;
+			for (nod* p = Lista; p->next != NULL && p->next->f != f; p = p->next);
+			if (p->next == NULL) return;
+			if (p->next == tail) tail = p;
+			nod* q = p->next;
+			p->next = q->next;
+			delete q;
+		}
+	};
+	Grup* grupuri[1<<16];
+	Utilizator* utilizatori[1<<16];
+	int user_logged_in;
+	Lista_fisiere list;
+public:
+	Calculator()
+	{
+		std::ifstream f_user(fisier_utilizatori);
+		Utilizator u;
+		while (f_user >> u)
+		{
+			utilizatori[u.get_id()] = &u;
+		}
+		f_user.close();
+		std::ifstream f_grup(fisier_grup);
+		Grup g;
+		while (f_grup >> g)
+		{
+			grupuri[g.get_id()] = &g;
+		}
+		std::ifstream f_fisier(fisier_fisiere);
+		Fisier f;
+		while (f_fisier >> f)
+		{
+			list.add_fisier(f);
+		}
+	}
+	void Add_user(const char* nume, const char* parola)
+	{
+		int id = user_id.get_valid_id();
+		user_id.take_id(id);
+		utilizatori[id] = new Utilizator(nume, parola, id);
+	}
+	void Add_grup(const char* nume)
+	{
+		int id = grup_id.get_valid_id();
+		grup_id.take_id(id);
+		grupuri[id] = new Grup(nume, id);
+	}
+	void login(const char* nume, const char* parola)
+	{
+		for (int i = 0; i < (1<<16); i++)
+			if (utilizatori[i] != NULL)	
+			{
+				Utilizator u(nume, parola, i);
+				if (u == (*utilizatori[i])) 
+				{ user_logged_in = i; return; }
+			}
+	}
+	~Calculator()
+	{
+		for (int i = 0; i < (1<<16); i++)
+		{
+			if (utilizatori[i] != NULL) delete utilizatori[i];
+			if (grupuri[i] != NULL) delete grupuri[i];
+		}
+	}
 };
 
 int main()
