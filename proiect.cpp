@@ -95,18 +95,18 @@ class Calculator
 					return;
 				}
 		}
-		std::istream& operator>>(std::istream& fin)
+		friend std::istream& operator>>(std::istream& fin, Utilizator& u)
 		{
-			fin >> id;
+			fin >> u.id;
 			fin.get();
-			fin.getline(nume, LEN_MAX);
-			fin.getline(password, LEN_MAX);
+			fin.getline(u.nume, LEN_MAX);
+			fin.getline(u.password, LEN_MAX);
 			int n, x;
 			fin >> n;
 			while(n)
 			{
 				fin >> x;
-				add_grup(x);
+				u.add_grup(x);
 			}
 			return fin;
 		}
@@ -203,17 +203,17 @@ class Calculator
 					return;
 				}
 		}
-		std::istream& operator>>(std::istream& fin)
+		friend std::istream& operator>>(std::istream& fin, Grup& g)
 		{
-			fin >> id;
+			fin >> g.id;
 			fin.get();
-			fin.getline(nume, LEN_MAX);
+			fin.getline(g.nume, LEN_MAX);
 			int n, x;
 			fin >> n;
-			while(n)
+			while(n--)
 			{
 				fin >> x;
-				add_user(x);
+				g.add_user(x);
 			}
 			return fin;
 		}
@@ -231,24 +231,91 @@ class Calculator
 	};
 	class Fisier
 	{
+		char* nume;
 		struct nod_grup
 		{
-			Grup *grup;
 			nod_grup* next;
-			char permisiuni;
-			nod_grup(Grup *g, char perm) : grup(g), next(NULL), permisiuni(perm) {}
+			int grup_id, permisiuni;
+			nod_grup(int g, int perm) : grup_id(g), next(NULL), permisiuni(perm) {}
 		};
-		nod_grup* Lista_g = NULL, *tail_g = NULL;
+		nod_grup* Lista_g, *tail_g;
 
 		struct nod_u
 		{
-			Utilizator* user;
 			nod_u* next;
-			char permisiuni;
-			nod_u(Utilizator* u, char perm) : user(u), next(NULL), permisiuni(perm) {}
+			int user_id, permisiuni;
+			nod_u(int u, int  perm) : user_id(u), next(NULL), permisiuni(perm) {}
 		};
-		nod_u* Lista_u = NULL, *tail_u = NULL;
+		nod_u* Lista_u, *tail_u;
+		int generic_perm;
 	public:
+		Fisier() : nume(NULL), Lista_u(NULL), tail_u(NULL), Lista_g(NULL), tail_g(NULL), generic_perm(0) {}
+		Fisier(const char* nume) : Lista_u(NULL), tail_u(NULL), Lista_g(NULL), tail_g(NULL), generic_perm(0)
+		{
+			this->nume = new char[1+strlen(nume)];
+			strcpy(this->nume, nume);
+		}
+		void change_grup_perm(int grup_id, int perm)
+		{
+			nod_grup* p;
+			for (p = Lista_g; p != NULL && p->grup_id != grup_id; p = p->next);
+			if (p != NULL)
+				p->permisiuni = perm;
+			else {tail_g->next = new nod_grup(grup_id, perm); tail_g = tail_g->next; } 
+		}
+		void change_user_perm(int user_id, int perm)
+		{
+			nod_u* p;
+			for (p = Lista_u; p != NULL && p->user_id != user_id; p = p->next);
+			if (p != NULL)
+				p->permisiuni = perm;
+			else {tail_u->next = new nod_u(user_id, perm); tail_u = tail_u->next; } 
+		}
+		bool operator==(const Fisier& f)
+		{
+			return (strcmp(nume, f.nume) == 0);
+		}
+		bool operator!=(const Fisier& f)
+		{
+			return (strcmp(nume, f.nume) != 0);
+		}
+		friend std::istream& operator>> (std::istream& fin, Fisier f)
+		{
+			f.nume = new char[256];
+			fin.getline(f.nume, 256);
+			fin >> f.generic_perm;
+			int n, m, x, p;
+			fin >> n >> m;
+			while (n--)
+			{
+				fin >> x >> p;
+				f.change_grup_perm(x, p);
+			}
+			while (m--)
+			{
+				fin >> x >> p;
+				f.change_user_perm(x, p);
+			}
+			return fin;
+		}
+		~Fisier()
+		{
+			delete[] nume;
+			nod_u*p = Lista_u;
+			while (p)
+			{
+				nod_u* q = p;
+				p = p->next;
+				delete q;
+			}
+			nod_grup* g = Lista_g;
+			while (g)
+			{
+				nod_grup* q = g;
+				g = g->next;
+				delete q;
+			}
+		}
 	};
 	class Lista_fisiere
 	{
@@ -290,6 +357,16 @@ class Calculator
 			p->next = q->next;
 			delete q;
 		}
+		~Lista_fisiere()
+		{
+			nod* p = Lista;
+			while(p)
+			{
+				nod*q = p;
+				p = p->next;
+				delete q;
+			}
+		}
 	};
 	Grup* grupuri[1<<16];
 	Utilizator* utilizatori[1<<16];
@@ -329,6 +406,10 @@ public:
 		int id = grup_id.get_valid_id();
 		grup_id.take_id(id);
 		grupuri[id] = new Grup(nume, id);
+	}
+	void make_file(const char* nume)
+	{
+		list.add_fisier(Fisier(nume));
 	}
 	void login(const char* nume, const char* parola)
 	{
