@@ -93,9 +93,7 @@ void permission_rename_path(const std::string& old_path, const std::string& new_
             it = owner_map.erase(it);
         }
         else
-        {
             ++it;
-        }
     }
 
     for (auto& entry : updated)
@@ -112,9 +110,7 @@ void permission_rename_path(const std::string& old_path, const std::string& new_
             it = mode_map.erase(it);
         }
         else
-        {
             ++it;
-        }
     }
     for (auto& entry : updated_modes)
         mode_map.emplace(std::move(entry.first), entry.second);

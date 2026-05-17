@@ -35,6 +35,7 @@ cd Terminal
 - utilizator.h/utilizator.cpp: implementarea unitatii care asista la descrierea utilizatorilor
 - grupa.h/grupa.cpp: implementarea unitatii care asista la descrierea grupelor
 - logger.h/logger.cpp: implementarea sistemului de logare (mai trebuie lucrat)
+- permissions.h/permissions.cpp: determina daca utilizatorul poate modifica fisierul
 - date_fisier.h/date_fisier.cpp: unitatea de baza care descrie metadata-ul fisierelor sau al directoarelor
 - file.h/file.cpp:  implementarea unitatii care asista la descrierea fisierelor
 - director.h/director.cpp:  implementarea unitatii care asista la descrierea directoarelor
@@ -71,6 +72,10 @@ class Terminal
 Matricea `font_data` contine un bitmap pentru font, daca acesta este alterat sub orice forma, atunci fontul va aparea distorsionat. O intrebare excelenta ar fi "Cum se obtine datele pentru bitmap?". Raspunsul la aceasta intrebare este de a lua fiecare pixel din caracter, sa colorezi cu un bit de 1 pixeli umpluti, si cu 0 pixeli neumpluti, si dupa sa convertesti rezultatul obtinut in memorie. Astfel, o linie din `font_data` este reprezentarea unui caracter, umplut pe 7 linii si 5 coloane. Aceasta reprezentare da aspectul patratos a numerelor.
 
 Prin metoda Terminal::render() se actualizeaza grafica terminalului, avand grija sa fie apelat de fiecare data cand este redimensionat, tastat un nou caracter sau sters un caracter sau cand este rulata o comanda.
+
+```Terminal::run()``` decide cand va fi apelat render() si va interpreta toate posibilitatile
+
+In plus, a fost adaugat istoric care utilizeaza un vector si cauta toate potrivirile.
 
 ## Documentatie pentru librariile utilizate:
 - [filesystem](https://en.cppreference.com/cpp/filesystem)
