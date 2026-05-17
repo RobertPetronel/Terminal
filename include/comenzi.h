@@ -44,3 +44,24 @@ public:
 	virtual std::string run(const std::vector<std::string>& args);
 	virtual ~cd();
 };
+
+class pwd_command : public Executabil
+{
+public:
+	virtual std::string run(const std::vector<std::string>& args);
+	virtual ~pwd_command();
+};
+
+class whoami : public Executabil
+{
+public:
+	virtual std::string run(const std::vector<std::string>& args);
+	virtual ~whoami();
+};
+
+class help : public Executabil
+{
+public:
+	virtual std::string run(const std::vector<std::string>& args);
+	virtual ~help();
+};

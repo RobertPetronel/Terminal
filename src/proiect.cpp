@@ -1,8 +1,8 @@
-#include <iostream>
-#include "calculator.h"
+#include "terminal.h"
 
 int main()
 {
-	calculator c;
-	c.run();
+	TerminalUI terminal;
+	terminal.run();
+	return 0;
 }

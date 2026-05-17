@@ -1,5 +1,79 @@
-Proiectul creaza un envirement in care poti sa adaugi fisiere sau alte directoare, astfel fiind posibil crearea ierarhiilor de directoare. Pentru a testa programul, rulati scriptul compile.sh si pentru a rula codul, utilizati executabilil main.
+# Terminal GUI
 
-Documentatie pentru ceea ce a fost utilizat:
-- https://en.cppreference.com/cpp/filesystem
-- https://cplusplus.com/reference/sstream/
+## Descriere
+Acest terminal simuleaza un envirement si permite utilizatorului sa foloseasca comenzile builtin sau comenzile care se afla in variabila PATH.
+
+Problema cunoscuta: comenzile externe pot sa opreasca fortat terminalul prin intermediul unui crash datorita user inputului care nu este implementat.
+
+Comenzi disponibile:
+- mkdir <nume>      - creeaza un director
+- ls [director]     - listeaza un director
+- cd <director>     - schimba directorul curent
+- pwd               - afiseaza directorul curent
+- whoami            - afiseaza utilizatorul curent
+- adduser <nume>    - creeaza un utilizator nou
+- su <utilizator>   - seteaza utilizatorul curent
+- chown <utilizator> <cale> - schimba proprietarul
+- chmod <a+w|a-w> <cale> - seteaza permisiuni (world write)
+- touch <fisier>    - creeaza un fisier nou
+- rm <cale>         - sterge un fisier sau director
+- mv <sursa> <dest> - muta sau redenumeste un fisier
+- help              - afiseaza aceasta lista
+- exit              - inchide aplicatia
+
+## Instalare
+GUI-ul a fost facut folosind SDL2, deci este obligatoriu sa detii acest pachet.
+Compilare:
+```bash
+git clone https://github.com/RobertPetronel/Terminal.git
+cd Terminal
+./compile.sh
+```
+
+## Descriere pentru fiecare fisier:
+
+- utilizator.h/utilizator.cpp: implementarea unitatii care asista la descrierea utilizatorilor
+- grupa.h/grupa.cpp: implementarea unitatii care asista la descrierea grupelor
+- logger.h/logger.cpp: implementarea sistemului de logare (mai trebuie lucrat)
+- date_fisier.h/date_fisier.cpp: unitatea de baza care descrie metadata-ul fisierelor sau al directoarelor
+- file.h/file.cpp:  implementarea unitatii care asista la descrierea fisierelor
+- director.h/director.cpp:  implementarea unitatii care asista la descrierea directoarelor
+- exec.h: descrie orice executabil, de exemplu comenzile
+- comenzi.h/comenzi.cpp: comenzile builtin
+- command_factory.h/command_factory.cpp: crearea comenzilor care for fi retinute prin intermediul la unique pointers
+- calculator.h/calculator.cpp: wrapper pentru tot ce a fost mentionat deasupra
+- terminal.h/terminal.cpp: interfata grafica propriuzisa
+- proiect.cpp: entry point-ul
+- CMakeLists.txt: fisierul de CMAKE care contine toate datele de compilare
+- compile.sh: script in bash care compileaza programul
+- AVL.cpp: fisier care nu l-am scos inca din primul proiect ca am uitat de el
+- README.md: acest fisier
+
+## Explicatii la nivel de cod sursa
+
+- Logica in spatele interfatei grafice:
+
+Constantele care determina spacing-ul si alte caracteristici:
+
+```cpp
+class Terminal
+{
+    //...
+    // constante pentru GUI:
+    static const uint8_t font_data[95][5];
+    static constexpr int FONT_WIDTH = 5;
+    static constexpr int FONT_HEIGHT = 7;
+    static constexpr int FONT_SCALE = 2;
+    static constexpr int LINE_SPACING = 6;
+};
+```
+
+Matricea `font_data` contine un bitmap pentru font, daca acesta este alterat sub orice forma, atunci fontul va aparea distorsionat. O intrebare excelenta ar fi "Cum se obtine datele pentru bitmap?". Raspunsul la aceasta intrebare este de a lua fiecare pixel din caracter, sa colorezi cu un bit de 1 pixeli umpluti, si cu 0 pixeli neumpluti, si dupa sa convertesti rezultatul obtinut in memorie. Astfel, o linie din `font_data` este reprezentarea unui caracter, umplut pe 7 linii si 5 coloane. Aceasta reprezentare da aspectul patratos a numerelor.
+
+Prin metoda Terminal::render() se actualizeaza grafica terminalului, avand grija sa fie apelat de fiecare data cand este redimensionat, tastat un nou caracter sau sters un caracter sau cand este rulata o comanda.
+
+## Documentatie pentru librariile utilizate:
+- [filesystem](https://en.cppreference.com/cpp/filesystem)
+- [sstream](https://cplusplus.com/reference/sstream/)
+- [SDL2](https://github.com/adamajammary/libsdl2gui)
+- [chrono](https://en.cppreference.com/cpp/chrono)

@@ -27,10 +27,17 @@ Utilizator::Utilizator(const Utilizator& u) : g(u.g)
 }
 Utilizator& Utilizator::operator=(const Utilizator& u)
 {
-	if (this != &u) return *this;
+	if (this == &u) return *this;
 	if (nume != NULL) delete[] nume;
-	nume = new char[1+strlen(u.nume)];
-	strcpy(nume, u.nume);
+	if (u.nume)
+	{
+		nume = new char[1+strlen(u.nume)];
+		strcpy(nume, u.nume);
+	}
+	else
+	{
+		nume = NULL;
+	}
 	g = u.g;
 	return *this;
 }
