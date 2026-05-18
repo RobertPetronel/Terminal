@@ -77,6 +77,19 @@ Prin metoda Terminal::render() se actualizeaza grafica terminalului, avand grija
 
 In plus, a fost adaugat istoric care utilizeaza un vector si cauta toate potrivirile.
 
+Clasa `Calculator` este folosita pentru a rula comenzile propriuzise, pentru a gestiona permisiunile si pentru a interactiona cu sistemul de operare. Pentru a ajuta la aceste scopuri, sunt folosite clasele `Grupa`, `Utilizator`, `DateFisier`, `Executabil`, `CommandFactory`, `Box`, `File`, `Director`, `Logger`, si functiile din fisierul "permissions.h". Astfel responsabilitatile sunt impartite, facand mai usor ca fiecare unitate sa fie testata.
+
+## Design patterns utilizate:
+
+- Singleton: Clasa `Logger` este o clasa de tip singleton, aceasta fiind creata o data si are ca scop sa afiseze mesaje legate de operatiuni pe sistem, aceasta putand sa tina informatii de log cu modificari minimale.
+
+- Factory: Clasa `CommandFactory` este folosita cu un singur scop, crearea unor unique pointeri catre comenzi, astfel se pot introduce subseturi de comenzi la crearea listelor de comenzi.
+
+## Clase template:
+
+- `Box`: clasa unitate care tine elemente
+- `History`: clasa de tip interfata pentru un vector de elemente, utila pentru a obtine istoricul comenzilor rulate
+
 ## Documentatie pentru librariile utilizate:
 - [filesystem](https://en.cppreference.com/cpp/filesystem)
 - [sstream](https://cplusplus.com/reference/sstream/)

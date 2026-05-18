@@ -39,6 +39,7 @@ namespace
             || (p & fs::perms::others_exec) != fs::perms::none;
     }
 
+    // Cautarea executabilului in PATH, poate returna calea completa sau std::nullopt daca nu a fost gasit
     std::optional<fs::path> find_in_path(const std::string& command)
     {
         if (command.find('/') != std::string::npos)
@@ -75,6 +76,7 @@ namespace
         return std::nullopt;
     }
 
+    // Functie pentru a scapa corect argumentele in shell (pentru a preveni interpretarea gresita a caracterelor speciale)
     std::string shell_quote(const std::string& arg)
     {
         if (arg.empty())
@@ -92,6 +94,7 @@ namespace
         return escaped;
     }
 
+    // Verifica daca bash este disponibil in sistem si returneaza calea catre el
     bool bash_available(std::string& bash_path)
     {
         auto path = find_in_path("bash");
@@ -103,6 +106,7 @@ namespace
         return false;
     }
 
+    // Ruleaza o comanda folosind popen si returneaza output-ul sau eroarea
     std::string run_popen_command(const std::string& command)
     {
         FILE* pipe = popen(command.c_str(), "r");
@@ -121,6 +125,7 @@ namespace
         return result;
     }
 
+    // Daca tokenul incepe cu '/', il inlocuieste cu root_dir pentru a asigura ca toate caile sunt relative la root
     std::string rootify_path_token(const std::string& token, const std::string& root_dir)
     {
         if (token.empty() || token[0] != '/')
@@ -132,6 +137,7 @@ namespace
         return root_dir + token;
     }
 
+    // Imparte linia de comanda in argumente, respectand ghilimelele si caracterele de escape
     std::vector<std::string> split_command_line(const std::string& input)
     {
         std::vector<std::string> parts;
@@ -181,6 +187,7 @@ namespace
         return parts;
     }
 
+    // Ruleaza o comanda folosind bash pentru a beneficia de functionalitatile shell-ului (expansiune de variabile, redirectionare, etc.)
     std::string run_bash_command(const std::string& bash_path,
         const std::string& root_dir, const std::string& pwd, const std::string& command_line)
     {
@@ -212,6 +219,7 @@ namespace
         return run_popen_command(full_command);
     }
 
+    // Expandeaza variabilele de mediu din token folosind root_dir pentru ~ si PWD, si valorile din getenv pentru celelalte variabile
     std::string expand_env_vars(const std::string& token, const std::string& root_dir, const std::string& pwd)
     {
         std::string result;
@@ -265,6 +273,7 @@ namespace
         return result;
     }
 
+    // Ruleaza un executabil extern folosind fork si exec, redirectionand output-ul catre un pipe pentru a-l captura
     std::string run_external_executable(const fs::path& executable,
         const std::vector<std::string>& args, const std::string& root_dir,
         const std::string& pwd)
@@ -345,6 +354,8 @@ calculator::calculator()
     }
 }
 
+// Navigheaza in structura de directoare pentru a gasi directorul corespunzator caii specificate,
+// returnand un pointer catre el sau nullptr daca nu a fost gasit
 Director* calculator::get_directory(const std::string& path)
 {
     if (path == "/")
@@ -381,6 +392,7 @@ Director* calculator::get_directory(const std::string& path)
     return current_dir;
 }
 
+// Logare
 void calculator::login(const char* nume)
 {
     for (const auto& p : users)
@@ -398,6 +410,7 @@ void calculator::login(const char* nume)
     Logger::get().log(std::string("Failed login attempt: ") + (nume ? nume : "(null)"));
     throw std::invalid_argument("Logare esuata, nu exista utilizator cu acel nume");
 }
+// Creare utilizator
 void calculator::create_user(const char* nume, const char* grupa)
 {
     int key = static_cast<int>(users.size());
@@ -412,6 +425,7 @@ void calculator::create_user(const char* nume, const char* grupa)
     (void)b;
 }
 
+// Rularea buclei principale a calculatorului, care citeste comenzi de la utilizator, le executa si afiseaza rezultatele
 void calculator::run()
 {
     std::string command_line;
@@ -428,8 +442,10 @@ void calculator::run()
     }
 }
 
+// Executa o linie de comanda, returnand output-ul sau mesajele de eroare
 std::string calculator::execute_command_line(const std::string& command_line)
 {
+    // Curatarea inputului si normalizarea cailor.
     std::vector<std::string> tokens = split_command_line(command_line);
     for (std::string& token : tokens)
         token = expand_env_vars(token, root_path, pwd);
@@ -444,6 +460,7 @@ std::string calculator::execute_command_line(const std::string& command_line)
     std::transform(normalized_command.begin(),
         normalized_command.end(), normalized_command.begin(), ::tolower);
 
+    // Comenzi speciale
     if (normalized_command == "exit")
         return "Iesire din aplicatie...\n";
 
@@ -540,6 +557,7 @@ std::string calculator::execute_command_line(const std::string& command_line)
         return "Mod necunoscut. Foloseste a+w sau a-w.\n";
     }
 
+    // Comenzile normale
     std::vector<std::string> args;
     args.push_back(root_path);
     args.push_back(pwd);

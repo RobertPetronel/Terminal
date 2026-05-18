@@ -113,6 +113,7 @@ TerminalUI::~TerminalUI()
     shutdown();
 }
 
+// Crearea ferestrei, renderer-ului si initializarea terminalului
 bool TerminalUI::initialize()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -159,30 +160,37 @@ void TerminalUI::run()
 
     while (running)
     {
+        // Procesarea evenimentelor SDL
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
+            // Inchiderea ferestrei:
             if (event.type == SDL_QUIT)
             {
                 running = false;
                 break;
             }
+            // Redimensionarea ferestrei:
             if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED)
             {
                 width = event.window.data1;
                 height = event.window.data2;
             }
+            // Input de text ASCII (inclusiv spatii):
             if (event.type == SDL_TEXTINPUT)
             {
                 current_input += event.text.text;
             }
+            // Apasarea tastelor:
             else if (event.type == SDL_KEYDOWN)
             {
+                // Stergerea caracterlui
                 if (event.key.keysym.sym == SDLK_BACKSPACE)
                 {
                     if (!current_input.empty())
                         current_input.pop_back();
                 }
+                // Executarea comenzii (apasarea Enter)
                 else if (event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER)
                 {
                     if (current_input.empty())
@@ -201,6 +209,7 @@ void TerminalUI::run()
                     history_index = history.size();
                     current_input.clear();
                 }
+                // Navigarea in istoric
                 else if (event.key.keysym.sym == SDLK_UP)
                 {
                     if (!history.empty() && history_index > 0)
@@ -227,7 +236,7 @@ void TerminalUI::run()
                 }
             }
         }
-
+        // Redesenarea terminalului
         render();
         SDL_Delay(16);
     }
@@ -235,22 +244,29 @@ void TerminalUI::run()
 
 void TerminalUI::render()
 {
+    // Fundal intunecat, negru cu tente de albastru
     SDL_SetRenderDrawColor(renderer, 12, 12, 24, 255);
     SDL_RenderClear(renderer);
 
+    // Text alb
     SDL_Color text_color = {224, 224, 224, 255};
+    // Text pentru input albastru deschis
     SDL_Color prompt_color = {160, 224, 255, 255};
 
+    // Marginea de sus
     int top_margin = 12;
     int header_height = top_margin;
 
+    // Calculam cate linii de output putem afisa in functie de inaltimea ferestrei
     size_t max_lines = (height - header_height - 60) /
         ((TerminalUI::FONT_HEIGHT * TerminalUI::FONT_SCALE) + TerminalUI::LINE_SPACING);
     
+    // Afisam doar ultimele max_lines linii din output
     size_t start = 0;
     if (output_lines.size() > max_lines)
         start = output_lines.size() - max_lines;
 
+    // Afisam liniile de output
     int line_y = header_height;
     for (size_t i = start; i < output_lines.size(); ++i)
     {
@@ -258,6 +274,7 @@ void TerminalUI::render()
         line_y += (TerminalUI::FONT_HEIGHT * TerminalUI::FONT_SCALE) + TerminalUI::LINE_SPACING;
     }
 
+    // Afisarea liniei de input
     SDL_SetRenderDrawColor(renderer, 64, 64, 96, 255);
     SDL_Rect input_bg = {10, height - 38, width - 20, 32};
     SDL_RenderFillRect(renderer, &input_bg);
@@ -268,6 +285,7 @@ void TerminalUI::render()
 
 void TerminalUI::add_output(const std::string& text)
 {
+    // retinerea liinor de output cu wrap
     std::istringstream stream(text);
     std::string line;
     while (std::getline(stream, line))
@@ -276,6 +294,7 @@ void TerminalUI::add_output(const std::string& text)
     }
 }
 
+// Functie care imparte un text lung in linii mai scurte pentru a se potrivi in fereastra
 void TerminalUI::wrap_and_append(const std::string& line)
 {
     size_t max_chars = max_chars_per_line();
@@ -304,6 +323,7 @@ void TerminalUI::wrap_and_append(const std::string& line)
     }
 }
 
+// Calcularea numarului maxim de caractere care pot fi afisate pe o linie in functie de latimea ferestrei
 size_t TerminalUI::max_chars_per_line() const
 {
     int usable_width = width - 24;
@@ -312,25 +332,32 @@ size_t TerminalUI::max_chars_per_line() const
         static_cast<size_t>(usable_width / char_width) : 1;
 }
 
+// Afisarea textului prin intermediul fontolui bitmap (afisarea pixel cu pixel pentru fiecare caracter)
 void TerminalUI::render_text(const std::string& text, int x, int y, SDL_Color color)
 {
+    // Setare culoare text
     SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
     int cursor_x = x;
 
+    // Parcurgerea caracterelor
     for (char ch : text)
     {
+        // Sarim caracterele care nu sunt in intervalul 32-126 (caracterele tiparibile)
         if (ch < 32 || ch > 126)
         {
             cursor_x += (FONT_WIDTH + 1) * FONT_SCALE;
             continue;
         }
 
+        // Obtinerea datelor pentru caracterul curent din fontul bitmap
         const uint8_t* glyph = font_data[ch - 32];
         for (int col = 0; col < FONT_WIDTH; ++col)
         {
+            // Fiecare bit din coloana reprezinta un pixel (1 = desenat, 0 = transparent)
             uint8_t column = glyph[col];
             for (int row = 0; row < FONT_HEIGHT; ++row)
             {
+                // Verificare pentru pixelul curent
                 if (column & (1 << (FONT_HEIGHT - 1 - row)))
                 {
                     SDL_Rect pixel = {
@@ -343,7 +370,7 @@ void TerminalUI::render_text(const std::string& text, int x, int y, SDL_Color co
                 }
             }
         }
-
+        // Avansarea cursorului pentru urmatorul caracter
         cursor_x += (FONT_WIDTH + 1) * FONT_SCALE;
     }
 }
