@@ -81,9 +81,13 @@ Clasa `Calculator` este folosita pentru a rula comenzile propriuzise, pentru a g
 
 ## Design patterns utilizate:
 
-- Singleton: Clasa `Logger` este o clasa de tip singleton, aceasta fiind creata o data si are ca scop sa afiseze mesaje legate de operatiuni pe sistem, aceasta putand sa tina informatii de log cu modificari minimale.
+- Singleton: Clasa `Logger` este o clasa de tip singleton, aceasta fiind creata o data si are ca scop sa afiseze mesaje legate de operatiuni pe sistem (crearea utilizatorilor), aceasta putand sa tina informatii de log cu modificari minimale in fisiere de tip ".log".
 
-- Factory: Clasa `CommandFactory` este folosita cu un singur scop, crearea unor unique pointeri catre comenzi, astfel se pot introduce subseturi de comenzi la crearea listelor de comenzi.
+- Factory: Clasa `CommandFactory` este folosita cu un singur scop, crearea unor unique pointeri catre comenzi, astfel se pot introduce subseturi de comenzi la crearea listelor de comenzi. Acest design pattern este important pentru a simplifica codul si pentru a face debugging mai usor.
+
+- Command Pattern: Comenzile rulate in terminal respecta regula de command pattern. Fiecare comanda este o mostenire a clasei abstracte `Executabil`, fiecare rescriind functia de executie. Prin intermediul acesta, comenzile sunt separate de restul programului si sunt tratate ca bonusuri ale proiectului. Aceasta decizie este importanta pentru a separa logica comenzilor in unitati simplistice, nefiind nevoie sa se modifice direct unitatea centrala `Calculator`, prin urmare aceasta decizie este logica, simplifica codul si usureaza debugging-ul.
+
+Design patternurile de "Factory" si de "Command Pattern" au fost folosite aproximativ simultan pentru a creea functionalitatea principala de a rula comenzile, altfel programul ar fi doar o fereastra care permite sa introduci text, fara alte motive al existentei sale. Design pattern-ul de Singleton are doar scop sa afiseze toate mesajele referitoare la modificarile interne.
 
 ## Clase template:
 
